@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Theo dõi lịch thi đấu, kết quả đã xác nhận và bảng xếp hạng cùng Tây Ninh Sport.">
+<title>Tây Ninh Sport • Giải đấu</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="shell brandbar"><a class="brand" href="./" aria-label="Tây Ninh Sport"><span class="mark">TNS</span><span>Tây Ninh Sport<small>TOURNAMENT CENTER</small></span></a><span class="chip"><i></i> THEO DÕI GIẢI</span></div></header>
+<main class="shell">
+<section class="hero">
+  <div class="eyebrow">TÂY NINH SPORT / TOURNAMENT CENTER</div>
+  <h1 id="title">Trung tâm giải đấu</h1>
+  <p id="meta">Chờ ban tổ chức công bố dữ liệu.</p>
+  <div class="hero-footer"><span id="status" role="status" aria-live="polite">Đang tải dữ liệu…</span><button id="refresh" class="refresh" type="button">↻ Làm mới</button></div>
+</section>
+<section class="stats" aria-label="Tổng quan"><article><small>Đội bóng</small><strong id="teamCount">–</strong></article><article><small>Trận đấu</small><strong id="matchCount">–</strong></article><article><small>Đã xác nhận</small><strong id="resultCount">–</strong></article></section>
+<nav aria-label="Chọn nội dung" class="tabs" role="tablist">
+<button id="tab-fixtures" type="button" role="tab" aria-selected="true" aria-controls="panel" data-view="fixtures">Lịch thi đấu</button>
+<button id="tab-results" type="button" role="tab" aria-selected="false" aria-controls="panel" data-view="results">Kết quả</button>
+<button id="tab-rank" type="button" role="tab" aria-selected="false" aria-controls="panel" data-view="rank">Bảng xếp hạng</button>
+</nav>
+<section id="panel" role="tabpanel" aria-labelledby="tab-fixtures">
+<div class="section-head"><div><div class="eyebrow">MATCH CENTER</div><h2 id="sectionTitle">Lịch thi đấu</h2></div><label id="filterWrap" class="filter">Ngày thi đấu<select id="dateFilter"><option value="">Tất cả</option></select></label></div>
+<div id="content" aria-live="polite"><div class="empty">Chờ dữ liệu chính thức từ ban tổ chức.</div></div></section>
+<div class="note">Chỉ hiển thị dữ liệu công khai do Ban tổ chức cập nhật. Không phải luồng tỷ số trực tiếp từng giây. BXH chỉ tính kết quả đã xác nhận.</div>
+</main>
+<footer class="shell footer"><span>© TÂY NINH SPORT</span><span>Tự kiểm tra dữ liệu mỗi 30 giây khi có kết nối.</span></footer>
+<noscript><div class="shell note">Vui lòng bật JavaScript để xem dữ liệu cập nhật.</div></noscript>
+</body>
+</html>
