@@ -47,6 +47,23 @@ function parseSnapshot(raw){
   return {published_at:stamp,tournament:t};
 }
 // Same rule, ordering and official-result gate as TNSTM27 app.js standings().
+function tnsMinhHaiRule(t){return t.id==='bac2da48-839c-4990-93e4-15fb12b9d4ba'||t.id==='9338c5726349bd2771e9'}
+function tnsOrderStandings(t,a){
+ const base=(x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf;
+ if(!tnsMinhHaiRule(t)){a.sort((x,y)=>base(x,y)||x.name.localeCompare(y.name,'vi'));return}
+ const blocks=new Map(),mini=new Map();
+ for(const x of a){if(!blocks.has(x.pts))blocks.set(x.pts,new Set());blocks.get(x.pts).add(x.id);mini.set(x.id,{p:0,gf:0,ga:0})}
+ for(const ids of blocks.values()){if(ids.size<2)continue;for(const m of t.matches){
+  if(!m.confirmed||m.stage!=='Vòng bảng'||!ids.has(m.home)||!ids.has(m.away))continue;
+  if(!Number.isInteger(m.hs)||!Number.isInteger(m.as))continue;
+  const x=mini.get(m.home),y=mini.get(m.away);x.gf+=m.hs;x.ga+=m.as;y.gf+=m.as;y.ga+=m.hs;
+  if(m.hs>m.as)x.p+=3;else if(m.hs<m.as)y.p+=3;else if(t.scoring==='penalty'&&Number.isInteger(m.hp)&&Number.isInteger(m.ap)&&m.hp!==m.ap){x.p+=m.hp>m.ap?2:1;y.p+=m.ap>m.hp?2:1}else{x.p++;y.p++}
+ }}
+ const cmp=(x,y)=>{if(x.pts!==y.pts)return y.pts-x.pts;const h=mini.get(x.id),k=mini.get(y.id);return k.p-h.p||(k.gf-k.ga)-(h.gf-h.ga)||k.gf-h.gf||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf};
+ a.sort((x,y)=>cmp(x,y)||x.name.localeCompare(y.name,'vi'));
+ for(let i=0;i<a.length;i++){const x=a[i];x.ruleRank=i>0&&cmp(a[i-1],x)===0?a[i-1].ruleRank:i+1;x.ruleTie=(i>0&&cmp(a[i-1],x)===0)||(i+1<a.length&&cmp(x,a[i+1])===0)}
+}
+
 function standings(t){
   const groups=Object.create(null),rows=new Map();
   for(const x of t.teams){const r={id:x.id,name:x.name,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};(groups[t.format==='Vòng tròn'?'A':x.group]??=[]).push(r);rows.set(x.id,r)}
@@ -55,7 +72,7 @@ function standings(t){
     a.p++;b.p++;a.gf+=m.hs;a.ga+=m.as;b.gf+=m.as;b.ga+=m.hs;
     if(m.hs>m.as){a.w++;b.l++;a.pts+=3}else if(m.hs<m.as){b.w++;a.l++;b.pts+=3}else{a.d++;b.d++;if(t.scoring==='penalty'&&m.hp!==null&&m.ap!==null){a.pts+=m.hp>m.ap?2:1;b.pts+=m.ap>m.hp?2:1}else{a.pts++;b.pts++}}
   }
-  for(const a of Object.values(groups))a.sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.name.localeCompare(y.name,'vi'));
+  for(const a of Object.values(groups))tnsOrderStandings(t,a);
   return groups;
 }
 function ordered(list){return [...list].sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time))}
@@ -117,15 +134,15 @@ if(typeof document!=='undefined'){
       wrap.setAttribute('aria-label','Bảng '+group);
       for(const label of (lang==='en'?['#','Club','P','W','D','L','GF','GA','GD','Pts']:['#','CLB','Tr','T','H','B','BT','BB','HS','Điểm'])){const th=make('th','',label);th.scope='col';tr.append(th)}
       head.append(tr);
-      rows.forEach((r,i)=>{const key=group+'|'+r.id,position=i+1,prior=priorRanks.get(key),line=make('tr');line.dataset.rankId=key;
-        const rank=make('td'),badge=make('span','rank-num',position);rank.append(badge);
+      rows.forEach((r,i)=>{const key=group+'|'+r.id,position=r.ruleRank??(i+1),prior=priorRanks.get(key),line=make('tr');line.dataset.rankId=key;
+        const rank=make('td'),badge=make('span','rank-num',r.ruleTie?'='+position:position);rank.append(badge);
         if(prior&&prior.position!==position){let delta=prior.position-position;let arrow=make('span','rank-change '+(delta>0?'up':'down'),(delta>0?'▲':'▼')+Math.abs(delta));arrow.title=L('Thay đổi thứ hạng','Rank change');rank.append(arrow)}
         const name=make('td','',r.name);name.append(make('small','mobile-rank-detail',lang==='en'?('W'+r.w+' D'+r.d+' L'+r.l+' · GF '+r.gf+'–'+r.ga):('T'+r.w+' H'+r.d+' B'+r.l+' · BT/BB '+r.gf+'–'+r.ga)));
         line.append(rank,name);for(const v of [r.p,r.w,r.d,r.l,r.gf,r.ga,r.gf-r.ga,r.pts])line.append(make('td','',v));
         if(prior&&(prior.pts!==r.pts||prior.gf!==r.gf||prior.ga!==r.ga))line.classList.add('rank-flash');nextRanks.set(key,{position,pts:r.pts,gf:r.gf,ga:r.ga});body.append(line)});
       table.append(head,body);wrap.append(table);section.append(wrap);frag.append(section);
     }
-    frag.append(make('div','note',L('Thứ tự: điểm → hiệu số → bàn thắng. Nếu vẫn bằng nhau, áp dụng điều lệ do BTC xác nhận.','Ranking: points, goal difference, goals scored. Further ties follow the tournament rules.')));
+    frag.append(make('div','note',(tnsMinhHaiRule(t)?L('Điểm → đối đầu (điểm, hiệu số, bàn thắng) → hiệu số toàn giải → bàn thắng toàn giải. Đồng hạng (=): BTC xác nhận Fairplay hoặc bốc thăm.','Points → head-to-head points, goal difference, goals scored → overall goal difference → overall goals. Equal rank (=): fair play or drawing of lots by organizers.'):L('Thứ tự: điểm → hiệu số → bàn thắng. Nếu vẫn bằng nhau, áp dụng điều lệ do BTC xác nhận.','Ranking: points, goal difference, goals scored. Further ties follow the tournament rules.'))));
     $('content').replaceChildren(frag);priorRanks=nextRanks;
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const el of $('content').querySelectorAll('[data-rank-id]')){const old=previousRects.get(el.dataset.rankId);if(old===undefined)continue;const dy=old-el.getBoundingClientRect().top;if(Math.abs(dy)>1&&el.animate)el.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:480,easing:'cubic-bezier(.2,.75,.2,1)'})}
   }
